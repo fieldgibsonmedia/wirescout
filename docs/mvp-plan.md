@@ -380,20 +380,34 @@ Ken's 9 points from testing live, grouped into 3 jobs (one branch each, from `or
 - How to undo: revert the PR (back to `eu.i.posthog.com`). The DNS record and the proxy can stay.
 - Live impact: the web app (every user's analytics), and Ken's DNS record and PostHog setting. Ken's "approve" before coding.
 
-### Pages built with JavaScript (proposed 2026-11-05, shelved the same day)
+### Pages built with JavaScript (proposed 2026-11-05, shelved the same day, picked up 2026-12-08)
 
 Shelved (Ken, 2026-11-05): on live, 0 sources showed "No stories found" (63 read, 8 blocked). Pick it up again if such sources show up.
 
-Why: some sources show no stories, because their page is empty until a browser runs its JavaScript (`docs/known-issues.md`, "10 of the 23 old sources"). Ken picked this as the next fix (2026-11-05); to be done in a new session.
+Picked up (Ken, 2026-12-08): a journalist reported several sources stuck on "No stories found" while their pages clearly list stories. Checked with the scanner's own code, then with the same pages rendered in headless Chrome:
 
-1. Measure first: Ken runs one read-only query on live that counts failing sources by reason (numbers only, no names or addresses). Claude prepares it.
-2. When a page shows no stories, the scanner opens it in a hidden real browser (headless Chromium, e.g. Playwright, in the scanner's GitHub Actions run), waits for the stories to load, then reads the page as today. Free; a few seconds more per such source.
-3. Sites that turn away robots (403, bot checks): not worked around. They stay "blocked", as today.
-4. No AI fallback needed for this: the pages aren't hard to read, only empty without a browser.
+- Built with JavaScript, or stories in custom tags instead of links: Travelers (`investor.travelers.com`), Ares (`ir.ares.com`), KKR (`media.kkr.com`), Great-West Lifeco, Markel's news page. Read without a browser: 0 stories each. In a browser: 3, 4, 17, 3 and 8.
+- Cloudflare bot check (403, even for a real browser): SiriusPoint, Hartford, QBE. Not fixed here; SiriusPoint and Hartford have a working RSS feed (`/rss/pressrelease.aspx`) the journalist can paste.
+- Markel's homepage lists no news at all: the journalist needs its news page (`/about-us/news-and-press`).
 
-- Catch: `scan-new-sources` (an Edge Function) can't run a browser, so a new JavaScript page shows its stories after the next hourly scan.
-- Live impact: the scanner (`scanner.yml` installs the browser: a CI change, Ken's ok) and longer hourly runs.
-- Open before coding: the numbers from step 1, then Ken's "approve".
+The plan (approved for planning, 2026-12-08):
+
+1. When a page shows no stories and no feed works, the hourly scanner opens it in a hidden Chrome, waits up to 20 seconds for it to load, and reads the finished page with the same code as today (`readPage`). Only then is a source "No stories found".
+    - Last step, so no source that reads today changes.
+    - Never for blocked pages (403, bot check): they stay "The site blocks Wirescout".
+    - `read_from` stays `page` (no schema change).
+2. How: `playwright-core` (a new runtime dependency, 14 MB, no browser download), driving the Google Chrome that GitHub's Ubuntu runner already has (checked: Chrome 158 in its image). One browser per run, a fresh tab per page, closed after each. Locally it uses the Mac's own Chrome.
+    - If GitHub ever drops Chrome from the image: the scanner logs it and carries on without the browser, as today. Fix then: a `npx playwright install chromium` step.
+3. Only the scanner (`src/scanner/index.js`) starts the browser, and hands it to `checkSource` → `readSource` as an optional argument. The Edge Functions (`check-links`, `scan-new-sources`) import the same files but pass nothing, so they work exactly as today and need no redeploy.
+4. The run's log line adds one total: "N read with a browser" (no names: the repo is public).
+5. Tests: `readSource` with a fake browser (an empty page made readable; without the browser, unchanged; a blocked page never opened). Locally: `npm run scan` against the local Supabase with the reported pages as sources, email to Mailpit.
+6. What's new, v0.7.10: "Wirescout now reads news pages that only show their stories once loaded in a browser."
+
+- Catch: a new JavaScript page added in the app shows "No stories found" until the next hourly scan (an Edge Function can't run a browser). Then it fixes itself.
+- Live impact: the hourly scanner only. `scanner.yml` gets no new step (Chrome is already there); runs take a few seconds more per such source (4 read in parallel, 30-minute limit). Journalists following those sources start getting their stories, in the app and the digest, from the first run after the merge. Old stories on those pages come in once, as new (the same as adding any working source).
+- The US date bug found on Ares (`docs/known-issues.md`, 2026-12-08): fixed in the same version (Ken, 2026-12-08).
+- Built 2026-12-08, v0.7.10 (Ken's "approve"). The "What's new" note says the stories appear after the next hourly check.
+- Before the merge (Ken): nothing. No migration, no function deploy, no secret.
 
 ### Email change must pass the allowed list (approved 2026-11-05, built in v0.6.2)
 

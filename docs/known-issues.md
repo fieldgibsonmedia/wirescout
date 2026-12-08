@@ -11,6 +11,20 @@ Bugs found while working on something else. One entry each: date, what, where, h
 - Fix built and postponed (2026-11-05): the database starts the digest itself, on branch `digest-on-time` (`docs/mvp-plan.md`, "Daily digest on time").
 - See it: GitHub → Actions → a workflow's runs, against its cron times.
 
+## 2026-12-08: US dates (MM/DD/YYYY) are read as UK dates
+
+- Fixed in v0.7.10 (2026-12-08, live once released): a page with a date that can only be month first (11/30/2026) has all its slashed dates read month first, and an impossible date is no date (`writesMonthFirst`, `src/scanner/story.js`).
+
+- `parseDate` (`src/scanner/story.js`) reads every `12/07/2026` as day/month. US sites write month/day: 7 December becomes 12 July, and `11/18/2026` (no month 18) rolls over into 2027.
+- Found on `ir.ares.com` (rendered in a browser): stories dated 2027 and 2028. Today the scanner can't read that page at all (built with JavaScript), so no wrong dates are saved from it yet.
+- See it: `parseDate("11/18/2026")` returns a date in 2027.
+
+## 2026-12-08: Some headlines carry the card's other text
+
+- When the whole card is one link and has no heading, the headline is the link's whole text: KKR's read "December 3, 2026 | KKR Announces New Managing Directors", Markel's news page "News Article Markel's summer internship program An opportunity for…".
+- Where: `findTitle`, `src/scanner/page.js`.
+- See it: `media.kkr.com` or `markel.com/about-us/news-and-press` read with the hidden Chrome (v0.7.10).
+
 ## 2026-11-05: The daily digest lands in Outlook's Junk folder
 
 - Ken's digest (Outlook, 2026-11-05) went to Junk, although SPF, DKIM and DMARC all passed (`Authentication-Results`: `dmarc=pass`, `compauth=pass`). Brevo and the `wirescout.app` DNS records are set up right.
@@ -25,6 +39,7 @@ Bugs found while working on something else. One entry each: date, what, where, h
 - The scanner shows them as "No stories found" and the health email lists them on their first check.
 - Waiting on the AI fallback decision (`docs/mvp-plan.md`, "Scanning without selectors"), once we know how many sources journalists add fail.
 - Count on live, 2026-11-05: none of the sources in watch lists shows "No stories found"; 8 of 71 are blocked. The browser fix is shelved (`docs/mvp-plan.md`, "Pages built with JavaScript").
+- Fixed in v0.7.10 (2026-12-08, live once released) for pages built with JavaScript: the hourly scan opens them in a hidden Chrome. Sites that turn away robots stay blocked.
 
 ## 2026-10-29: A guessed or linked feed can hold more than the page
 

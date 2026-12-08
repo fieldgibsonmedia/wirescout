@@ -2,6 +2,15 @@
 
 Newest first. One entry per job: date, what was done, what's next.
 
+## 2026-12-08: Pages built with JavaScript and US dates, v0.7.10 (branch `next-update`)
+
+- Why: a journalist's sources stuck on "No stories found" while their pages list stories. Plan in `docs/mvp-plan.md`, "Pages built with JavaScript" (approved by Ken).
+- Done: when a page shows no stories and no feed works, the hourly scanner reads it in a hidden Chrome (`src/scanner/browser.js`, `playwright-core`, the runner's own Chrome); never for bot checks. The Edge Functions pass no browser and work as before. US slashed dates read month first on pages that use them; impossible dates are no date. What's new, version 0.7.10.
+- Checked: unit tests (89, 3 new), type-check, build; `npm run scan` on the local Supabase with Travelers, Ares, KKR, Great-West, Markel's news page, Royal London and QBE (local list "JS pages" on the dev account): 5 read with the browser (3, 4, 17, 3, 8 stories), Ares dated 10 November to 7 December, Royal London unchanged (50), QBE blocked.
+- Not checked: Chrome starting on GitHub's runner (only a real scheduled run shows it; the scan carries on without it if not); the app's What's new note in the browser (text only).
+- Left out (Ken, 2026-12-08): SiriusPoint, Hartford, QBE (Cloudflare). New known issue: some headlines carry the card's other text (KKR, Markel).
+- Release: no migration, no function deploy.
+
 ## 2026-11-12: End of session (2), where things stand
 
 - v0.7.9 is live (PR #34): every uploaded link added, Sources filter, date headings, New until seen. No open branch of this update.
