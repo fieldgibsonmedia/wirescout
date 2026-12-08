@@ -2,10 +2,35 @@
 
 Newest first. One entry per job: date, what was done, what's next.
 
+## 2026-12-08: Clean headlines, v0.7.11 (branch `next-update`, job 2)
+
+- Done (Ken asked for it): a story link without a heading takes its `title` when the card shows it (Markel), else its text without the date and separator (KKR, "December 3, 2026 | …"). What's new, version 0.7.11.
+- Checked: unit tests (90, 1 new, failing before the fix), type-check, build; the rendered KKR, Markel, Ares, Great-West, Travelers and Royal London pages: clean headlines (Markel now reads its 18 latest stories, not 8 older featured ones). Old against new reading on 19 public news pages: the 7 that read show the same stories and headlines; the rest are blocked, gone, or read nothing either way.
+- Not checked: the live sources themselves (production).
+- Release: no migration, no function deploy.
+
+## 2026-12-08: Pages built with JavaScript and US dates, v0.7.10 (branch `next-update`)
+
+- Why: a journalist's sources stuck on "No stories found" while their pages list stories. Plan in `docs/mvp-plan.md`, "Pages built with JavaScript" (approved by Ken).
+- Done: when a page shows no stories and no feed works, the hourly scanner reads it in a hidden Chrome (`src/scanner/browser.js`, `playwright-core`, the runner's own Chrome); never for bot checks. The Edge Functions pass no browser and work as before. US slashed dates read month first on pages that use them; impossible dates are no date. What's new, version 0.7.10.
+- Checked: unit tests (89, 3 new), type-check, build; `npm run scan` on the local Supabase with Travelers, Ares, KKR, Great-West, Markel's news page, Royal London and QBE (local list "JS pages" on the dev account): 5 read with the browser (3, 4, 17, 3, 8 stories), Ares dated 10 November to 7 December, Royal London unchanged (50), QBE blocked.
+- Not checked: Chrome starting on GitHub's runner (only a real scheduled run shows it; the scan carries on without it if not); the app's What's new note in the browser (text only).
+- Left out (Ken, 2026-12-08): SiriusPoint, Hartford, QBE (Cloudflare). New known issue: some headlines carry the card's other text (KKR, Markel).
+- Release: no migration, no function deploy.
+
+## 2026-11-12: End of session (2), where things stand
+
+- v0.7.9 is live (PR #34): every uploaded link added, Sources filter, date headings, New until seen. No open branch of this update.
+- Branch `next-update` (from `main`, pushed) holds this note and a new rule (`workflow.md`: every production step in a PR comes with its exact command). The next update's jobs go there, or rename it when Ken names the update.
+- To check next session: the scanner run at 17:17 UTC on the new code (GitHub Actions, scanner.yml); `source_filter` and `mark_all_read` in Analytics → Features used.
+- Still open from before: `digest-on-time` (postponed, pushed, not merged; merge `origin/main` into it to pick it up); the bond team's first list.
+- Local: database reset at release (only the seeded dev account). Ken's test file `~/Downloads/wirescout-upload-test.csv`, not committed.
+
 ## 2026-11-12: Release of update `upload-feedback` (v0.7.6 to v0.7.9)
 
 - Done by Ken on 2026-11-12, before the merge: migration `20261112153954_seen_stories` pushed (`npx supabase db push --linked`), `scan-new-sources` and `analytics` redeployed.
-- Next: Ken merges the PR; then check the deploy run and `wirescout.app` serving v0.7.9.
+- Released: PR #34 merged by Ken at 16:09 UTC; the deploy passed and `wirescout.app` serves v0.7.9 (checked in its code). Branch `upload-feedback` deleted.
+- Still to check: the first scanner run on the new code (17:17 UTC); `source_filter` and `mark_all_read` in Analytics → Features used once journalists use them.
 
 ## 2026-11-12: New stays until seen, v0.7.9 (update `upload-feedback`, job 4)
 

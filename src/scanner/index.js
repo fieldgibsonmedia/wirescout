@@ -4,6 +4,7 @@
 import "dotenv/config";
 import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@supabase/supabase-js";
+import { openBrowser } from "./browser.js";
 import { checkSource } from "./check-source.js";
 import { findScannerBreak, sendHealthEmail } from "./health.js";
 import { labelDocuments } from "./label-documents.js";
@@ -34,6 +35,9 @@ const { data: sources, error } = await supabase
   .select("id, url, kind, feed_url, read_from, stories_found, last_checked_at, watch_list_sources!inner(source_id)");
 if (error) throw error;
 
+// Pages that show their stories only in a browser are read with a hidden Chrome.
+const browser = openBrowser();
+
 const results = [];
 let next = 0;
 let failed = 0;
@@ -41,7 +45,7 @@ async function worker() {
   while (next < sources.length) {
     const source = sources[next++];
     try {
-      results.push(await checkSource(supabase, source));
+      results.push(await checkSource(supabase, source, browser.renderPage));
     } catch (saveError) {
       failed++;
       console.error(`Couldn't save a source's check: ${saveError.message}`);
@@ -49,13 +53,15 @@ async function worker() {
   }
 }
 await Promise.all(Array.from({ length: PARALLEL }, worker));
+await browser.close();
 
 const working = results.filter((result) => result.found > 0).length;
 const newStories = results.reduce((total, result) => total + result.saved, 0);
 const brokenLinks = results.reduce((total, result) => total + result.broken, 0);
+const rendered = results.filter((result) => result.rendered).length;
 console.log(
-  `Checked ${sources.length} sources: ${working} working, ${results.length - working} with no stories, ` +
-    `${failed} not saved. ${newStories} new stories, ${brokenLinks} broken links left out.`,
+  `Checked ${sources.length} sources: ${working} working (${rendered} read with a browser), ` +
+    `${results.length - working} with no stories, ${failed} not saved. ${newStories} new stories, ${brokenLinks} broken links left out.`,
 );
 
 const scannerBreak = findScannerBreak(results);

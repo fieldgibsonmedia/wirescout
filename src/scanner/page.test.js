@@ -76,3 +76,35 @@ test("finds nothing on a page without a list of stories", () => {
   const html = `<html><body><p>Our press office is open from 9 to 5.</p><a href="/contact">Contact the press office</a></body></html>`;
   assert.deepEqual(readPage(html, PAGE_URL), []);
 });
+
+test("reads a US page's slashed dates month first, and a UK page's day first", () => {
+  const pageWith = (dates) => `<html><body><main>${dates
+    .map((date, n) => `<article><h2><a href="/press/${n}">Press release number ${n} about the results</a></h2><span class="date">${date}</span></article>`)
+    .join("")}</main></body></html>`;
+  const datesOf = (html) => readPage(html, PAGE_URL).map((story) => story.published_at.slice(0, 10));
+
+  // 11/30/2026 can only be month first: so 12/07/2026 is 7 December, not 12 July.
+  assert.deepEqual(datesOf(pageWith(["12/07/2026", "11/30/2026", "11/17/2026"])), ["2026-12-07", "2026-11-30", "2026-11-17"]);
+  // 30/11/2026 can only be day first; a page that doesn't tell is read day first, as before.
+  assert.deepEqual(datesOf(pageWith(["07/12/2026", "30/11/2026", "17/11/2026"])), ["2026-12-07", "2026-11-30", "2026-11-17"]);
+  assert.deepEqual(datesOf(pageWith(["07/12/2026", "06/12/2026", "05/12/2026"])), ["2026-12-07", "2026-12-06", "2026-12-05"]);
+});
+
+test("a headline leaves out the date and labels the link also holds", () => {
+  // KKR: the date sits inside the link, before the headline.
+  const dated = (n) =>
+    `<li><a href="/news/${n}"><span class="press--date">December ${n}, 2026</span> <span>|</span> KKR announces press release number ${n}</a></li>`;
+  assert.deepEqual(
+    readPage(`<html><body><main><ul>${[3, 2, 1].map(dated).join("")}</ul></main></body></html>`, PAGE_URL).map((story) => [story.title, story.published_at.slice(0, 10)]),
+    [["KKR announces press release number 3", "2026-12-03"], ["KKR announces press release number 2", "2026-12-02"], ["KKR announces press release number 1", "2026-12-01"]],
+  );
+
+  // Markel: the whole card is the link, with labels and a summary but no heading; its title names the headline.
+  const card = (n) => `<a class="card" href="/news/${n}" title="Markel news number ${n} for the press and the brokers">
+    <ul><li>News</li><li>Article</li></ul><span class="h4">Markel news number ${n} for the press and the brokers</span>
+    <div>An opportunity for college students to gain real-world experience.</div></a>`;
+  assert.deepEqual(
+    readPage(`<html><body><main>${[1, 2, 3].map(card).join("")}</main></body></html>`, PAGE_URL).map((story) => story.title),
+    [1, 2, 3].map((n) => `Markel news number ${n} for the press and the brokers`),
+  );
+});

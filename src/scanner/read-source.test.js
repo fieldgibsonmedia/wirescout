@@ -133,3 +133,37 @@ test("a new link the site says doesn't exist is left out; blocked or slow ones s
     globalThis.fetch = realFetch;
   }
 });
+
+// A page built with JavaScript: empty until a browser runs it.
+const EMPTY_PAGE = `<html><head><script src="/app.js"></script></head><body><div id="app"></div></body></html>`;
+
+test("a page that's empty without a browser is read as the browser shows it", () =>
+  withSites({ [PAGE_URL]: EMPTY_PAGE }, async () => {
+    const renderPage = async (url) => ({ text: PRESS_PAGE, url });
+    const result = await readSource({ url: PAGE_URL, feed_url: null }, undefined, renderPage);
+    assert.equal(result.readFrom, "page");
+    assert.equal(result.rendered, true);
+    assert.equal(result.stories.length, 4);
+
+    // Without a browser (the Edge Functions), or when it fails: no stories, as before.
+    assert.equal((await readSource({ url: PAGE_URL, feed_url: null })).stories.length, 0);
+    const failing = async () => {
+      throw new Error("Chrome crashed");
+    };
+    assert.equal((await readSource({ url: PAGE_URL, feed_url: null }, undefined, failing)).stories.length, 0);
+  }));
+
+test("a page with its own stories, or a bot check, is never opened in the browser", async () => {
+  let opened = 0;
+  const renderPage = async (url) => {
+    opened++;
+    return { text: PRESS_PAGE, url };
+  };
+  await withSites({ [PAGE_URL]: PRESS_PAGE }, () => readSource({ url: PAGE_URL, feed_url: null }, undefined, renderPage));
+  const cloudflare = `<html><head><title>Just a moment...</title></head><body></body></html>`;
+  await withSites({ [PAGE_URL]: cloudflare }, async () => {
+    const error = await readSource({ url: PAGE_URL, feed_url: null }, undefined, renderPage).catch((thrown) => thrown);
+    assert.equal(readProblem(error), "blocked");
+  });
+  assert.equal(opened, 0);
+});

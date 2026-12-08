@@ -10,6 +10,7 @@ An internal Field Gibson Media tool for journalists, in production since 2026-11
     - `cheerio` reads feeds and pages, `chrono-node` reads dates written on pages.
     - `@supabase/supabase-js` saves stories and source status with the secret key (`SUPABASE_*` variables). In the cloud it's the key named `wirescout_scanner` (Project Settings → API Keys), saved in the GitHub secret `SUPABASE_SECRET_KEY`.
     - `nodemailer` sends the health email to a developer over SMTP (`EMAIL_*`, `ADMIN_EMAIL`).
+    - `playwright-core` opens a page in a hidden Google Chrome when it shows no stories without one (built with JavaScript). Only the hourly scanner: it uses the Chrome already installed (GitHub's Ubuntu runner has one; locally, the Mac's own).
     - `@anthropic-ai/sdk` labels the PDFs of documents lists with Claude Haiku 5.5 (`ANTHROPIC_API_KEY`).
     - GitHub Actions runs it every hour (`.github/workflows/scanner.yml`), installing only the runtime packages (`npm ci --omit=dev`).
 - Daily digest: Node.js 22, same packages as the scanner. GitHub Actions runs it every 15 minutes (`.github/workflows/digest.yml`).
@@ -41,7 +42,7 @@ All code lives in `src/`: the web app in `src/app/`, the scanner in `src/scanner
 - `src/app/lib/magazines.ts`: the magazines, the user's connections and who already sent which story (`story_sends`), for Settings → Channels, the Share menu and the Send dialog (`components/SendDraftDialog.vue`).
 - `src/app/lib/releaseNotes.ts`: the dashboard's "What's new". Add notes with each release. Its newest entry and the side nav take the version from `package.json`. Every job that changes what users get raises the version (`docs/mvp-plan.md`, Decisions).
 - `src/digest/index.js`: the digest (below). `due.js` decides who gets one, `email.js` writes it. Tests next to them.
-- `src/scanner/index.js`: the scan (below). `check-source.js` checks one source and saves its stories and status, `read-source.js` picks feed or page, `feed.js` and `page.js` read them, `documents.js` reads a documents source's PDFs and `label-documents.js` labels them, `health.js` decides whether the scanner looks broken and writes the health email. Tests next to them (`*.test.js`).
+- `src/scanner/index.js`: the scan (below). `check-source.js` checks one source and saves its stories and status, `read-source.js` picks feed or page, `feed.js` and `page.js` read them, `documents.js` reads a documents source's PDFs and `label-documents.js` labels them, `health.js` decides whether the scanner looks broken and writes the health email, `browser.js` opens pages in the hidden Chrome. Tests next to them (`*.test.js`).
 - `supabase/config.toml`: local Supabase settings (sign-ups on for allowed emails, the sign-up check, email templates).
 - `supabase/templates/`: the account emails (confirm account, new password, email change). The cloud project needs the same templates pasted into its dashboard.
 - `supabase/migrations/`: the database schema and access rules, one SQL file per change.
@@ -62,6 +63,7 @@ All code lives in `src/`: the web app in `src/app/`, the scanner in `src/scanner
     3. A feed the page names in its `<head>`.
     4. The page itself: the biggest list of similar links that read like headlines.
     5. A guessed feed (`feed`, `rss` next to the page, then `/feed`, `/rss`).
+    6. The page as a hidden Chrome shows it, for pages built with JavaScript. Never for a page that's a bot check (it stays blocked). Only in the hourly scan: a source added in the app shows its stories after the next one.
 3. Save the stories whose link is new for that source and opens: each new link is opened once, and one the site says doesn't exist (404, 410) waits for the next scan. Blocked or slow links are saved. Stories are never deleted.
 4. Record the source's status: last checked, stories found, feed or page.
 5. If the scanner itself looks broken (at least half of the sources that found stories last time find none, and at least 3), email `ADMIN_EMAIL`. Once per break, not every hour. One failing source emails nobody: the journalist sees it in the digest and the Sources tab.
@@ -97,6 +99,7 @@ npm ci
 - Copy `.env.example` to `.env`, with the local secret key from `npx supabase status`.
 - Point `EMAIL_*` at Mailpit (host `127.0.0.1`, port `54325`, no user or password) and `ADMIN_EMAIL` at a made-up address.
 - Optional: `ANTHROPIC_API_KEY`, to label documents lists' PDFs. Without it they stay unlabelled.
+- Google Chrome installed, to read pages built with JavaScript. Without it the scan logs that it didn't start, and those pages show no stories.
 - `npm run scan`, then see the stories in the app and any health email in Mailpit.
 - `npm test`: the scanner's, the digest's and the admin emails' tests.
 

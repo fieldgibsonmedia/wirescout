@@ -6,6 +6,17 @@
 export const releaseNotes: { version: string; notes: string[] }[] = [
     {
         version: __APP_VERSION__,
+        notes: ["Headlines no longer carry the date or labels a news page shows next to them, such as \"December 3, 2026 |\"."],
+    },
+    {
+        version: '0.7.10',
+        notes: [
+            "Wirescout now reads news pages that only show their stories once they've loaded in a browser, such as many investor relations pages. Their stories appear after the next hourly check.",
+            'Dates written the American way (11/30/2026) are now read right.',
+        ],
+    },
+    {
+        version: '0.7.9',
         notes: [
             'A story now stays New until you\'ve seen it: once its headline has been on your screen, or you\'ve opened it. Opening a watch list no longer clears every New mark, so an interrupted visit loses nothing. "Mark all as read" clears them all at once.',
         ],
