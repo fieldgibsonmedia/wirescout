@@ -2,6 +2,13 @@
 
 Newest first. One entry per job: date, what was done, what's next.
 
+## 2026-12-08: Clean headlines, v0.7.11 (branch `next-update`, job 2)
+
+- Done (Ken asked for it): a story link without a heading takes its `title` when the card shows it (Markel), else its text without the date and separator (KKR, "December 3, 2026 | …"). What's new, version 0.7.11.
+- Checked: unit tests (90, 1 new, failing before the fix), type-check, build; the rendered KKR, Markel, Ares, Great-West, Travelers and Royal London pages: clean headlines (Markel now reads its 18 latest stories, not 8 older featured ones). Old against new reading on 19 public news pages: the 7 that read show the same stories and headlines; the rest are blocked, gone, or read nothing either way.
+- Not checked: the live sources themselves (production).
+- Release: no migration, no function deploy.
+
 ## 2026-12-08: Pages built with JavaScript and US dates, v0.7.10 (branch `next-update`)
 
 - Why: a journalist's sources stuck on "No stories found" while their pages list stories. Plan in `docs/mvp-plan.md`, "Pages built with JavaScript" (approved by Ken).

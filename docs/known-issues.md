@@ -23,6 +23,7 @@ Bugs found while working on something else. One entry each: date, what, where, h
 
 - When the whole card is one link and has no heading, the headline is the link's whole text: KKR's read "December 3, 2026 | KKR Announces New Managing Directors", Markel's news page "News Article Markel's summer internship program An opportunity for…".
 - Where: `findTitle`, `src/scanner/page.js`.
+- Fixed in v0.7.11 (2026-12-08, live once released): a link without a heading takes its `title` when the card shows it, else its text without the date (`linkHeadline`). Stories saved before keep their headline.
 - See it: `media.kkr.com` or `markel.com/about-us/news-and-press` read with the hidden Chrome (v0.7.10).
 
 ## 2026-11-05: The daily digest lands in Outlook's Junk folder
