@@ -69,7 +69,21 @@ function findTitle($, $anchor) {
     .find("h1, h2, h3, h4, h5, h6")
     .toArray()
     .map((heading) => cleanText($(heading).text()));
-  return headings.sort((a, b) => b.length - a.length)[0] || cleanText($anchor.text());
+  return headings.sort((a, b) => b.length - a.length)[0] || linkHeadline($anchor);
+}
+
+// Without a heading, the link's text can hold more than the headline: labels and a summary ("News Article
+// Markel's summer…"), or the date ("December 3, 2026 | KKR Announces…"). Its title, when the card shows it,
+// is the headline; else its text without the date and the separator next to it.
+function linkHeadline($anchor) {
+  const text = cleanText($anchor.text());
+  const title = cleanText($anchor.attr("title"));
+  if (looksLikeHeadline(title) && text.includes(title)) return title;
+
+  const undated = $anchor.clone();
+  undated.find('time, [class*="date" i]').remove();
+  const headline = cleanText(undated.text()).replace(/^[|•·–—-]\s*|\s*[|•·–—-]$/g, "");
+  return looksLikeHeadline(headline) ? headline : text;
 }
 
 function looksLikeHeadline(text) {
