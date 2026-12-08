@@ -2,6 +2,12 @@
 
 Newest first. One entry per job: date, what was done, what's next.
 
+## 2026-12-08: Release of v0.7.10 and v0.7.11 (PR #35)
+
+- Released: PR #35 merged by Ken at 16:06 UTC; the deploy passed and `wirescout.app` serves v0.7.11 (checked in its code). No production steps (no migration, no function deploy). Branch deleted; `next-update` made again from `main` for the next update.
+- Still to check: the first scanner run on the new code logs "(N read with a browser)" and no "Chrome didn't start".
+- Left out (Ken): SiriusPoint, Hartford, QBE (Cloudflare). SiriusPoint and Hartford have RSS feeds the journalist can paste (`/rss/pressrelease.aspx`).
+
 ## 2026-12-08: Clean headlines, v0.7.11 (branch `next-update`, job 2)
 
 - Done (Ken asked for it): a story link without a heading takes its `title` when the card shows it (Markel), else its text without the date and separator (KKR, "December 3, 2026 | …"). What's new, version 0.7.11.
