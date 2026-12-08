@@ -2,6 +2,16 @@
 
 Newest first. One entry per job: date, what was done, what's next.
 
+## 2026-12-08: End of session, where things stand
+
+- v0.7.11 is live (PR #35): pages built with JavaScript read in a hidden Chrome, US dates, clean headlines. No open branch of that update.
+- Branch `next-update` (from `main`, pushed) holds only progress notes. The next update's jobs go there.
+- To check next session, first thing: the first scanner run on the new code (`ea63548`; none had started by 16:31 UTC). GitHub → Actions → Scanner → step "Scan": the line "Checked … (N read with a browser)" with N above 0 if any followed page needs it, and no "Chrome didn't start". If Chrome didn't start: add a `npx playwright install chromium` step to `scanner.yml` (a CI change, Ken's ok).
+- Tell the journalist (Ken): SiriusPoint and Hartford work with their RSS feeds (`https://investors.siriuspt.com/rss/pressrelease.aspx`, `https://newsroom.thehartford.com/rss/pressrelease.aspx`); Markel needs its news page (`/about-us/news-and-press`), not the homepage. QBE stays blocked.
+- Left out (Ken, 2026-12-08): why the 3 Cloudflare sites may show "No stories found" on live rather than "blocked" (would need a read-only query on live).
+- Still open from before: `digest-on-time` (postponed, pushed, not merged); the bond team's first list.
+- Local: database reset before the PR (only the seeded dev account).
+
 ## 2026-12-08: Release of v0.7.10 and v0.7.11 (PR #35)
 
 - Released: PR #35 merged by Ken at 16:06 UTC; the deploy passed and `wirescout.app` serves v0.7.11 (checked in its code). No production steps (no migration, no function deploy). Branch deleted; `next-update` made again from `main` for the next update.
