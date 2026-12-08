@@ -5,7 +5,7 @@ import { readPage } from "./page.js";
 const TIMEOUT_MS = 20_000;
 
 // A browser's User-Agent: some sites turn away anything else.
-const USER_AGENT =
+export const USER_AGENT =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36";
 
 // A bot check shown instead of the page, though the site answered 200: Radware (CDP), F5 (TAQA's /TSPD/),
@@ -17,9 +17,10 @@ const BOT_CHECK =
 const GUESSED_FEEDS = ["feed", "rss", "/feed", "/rss"];
 
 // Reads a source's stories: from its feed when it has one that matches the page, else from the page itself.
-// Returns { stories, readFrom: "feed" | "page" | null, feedUrl }. Throws if the page can't be fetched.
+// Returns { stories, readFrom: "feed" | "page" | null, feedUrl, rendered }. Throws if the page can't be fetched.
 // signal (optional) stops every fetch at once, e.g. when a link check runs out of time.
-export async function readSource(source, signal) {
+// renderPage (optional, the hourly scanner's hidden Chrome, browser.js) reads a page that's empty without a browser.
+export async function readSource(source, signal, renderPage) {
   // A documents list's source: the PDFs on the page, never a feed.
   if (source.kind === "documents") {
     const page = await fetchText(source.url, signal);
@@ -58,6 +59,15 @@ export async function readSource(source, signal) {
   }
 
   throwIfBotCheck(page);
+
+  // Last, the page as a browser shows it: some build their story list with JavaScript, or out of other tags
+  // than links. Never for a bot check (above): a site that turns Wirescout away stays "blocked".
+  if (renderPage) {
+    const rendered = await renderPage(page.url).catch(() => null);
+    const stories = rendered ? readPage(rendered.text, rendered.url) : [];
+    if (stories.length) return { stories, readFrom: "page", feedUrl: null, rendered: true };
+  }
+
   return { stories: [], readFrom: null, feedUrl: null };
 }
 

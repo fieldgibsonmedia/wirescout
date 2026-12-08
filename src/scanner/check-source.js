@@ -7,13 +7,13 @@ import { readProblem, readSource, withoutBrokenLinks } from "./read-source.js";
 // Links looked up per query: they travel in the request's address, which has a size limit.
 const LOOKUP_BATCH = 25;
 
-// Returns its counts, for the totals and the health check.
-export async function checkSource(supabase, source) {
+// Returns its counts, for the totals and the health check. renderPage: see readSource (the hourly scanner only).
+export async function checkSource(supabase, source, renderPage) {
   let result;
   let error = null;
   let readFailure = null;
   try {
-    result = await readSource(source);
+    result = await readSource(source, undefined, renderPage);
   } catch (readError) {
     error = readError.cause?.code ?? readError.message;
     readFailure = readProblem(readError);
@@ -72,6 +72,7 @@ export async function checkSource(supabase, source) {
     storiesBefore: source.stories_found,
     storiesNow: result.stories.length,
     broken: newStories.length - working.length,
+    rendered: Boolean(result.rendered),
     error,
   };
 }
