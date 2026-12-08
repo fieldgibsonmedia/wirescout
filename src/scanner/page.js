@@ -1,5 +1,5 @@
 import * as cheerio from "cheerio";
-import { cleanLink, cleanText, clipSummary, parseDate, uniqueStories } from "./story.js";
+import { cleanLink, cleanText, clipSummary, parseDate, uniqueStories, writesMonthFirst } from "./story.js";
 
 // A list needs at least this many stories, so a few stray links aren't taken for one.
 const MIN_STORIES = 3;
@@ -25,16 +25,19 @@ export function readPage(html, pageUrl) {
     groups.get(key).push({ anchor, url, title });
   });
 
-  const lists = [...groups.values()].map((group) => uniqueStories(readStories($, group))).filter(isStoryList);
+  // Each text apart: the page's text() runs neighbouring blocks together ("2026" + "11/30/2026").
+  const texts = $("body *:not(script, style)").contents().toArray().filter((node) => node.type === "text");
+  const monthFirst = writesMonthFirst(texts.map((node) => node.data).join(" "));
+  const lists = [...groups.values()].map((group) => uniqueStories(readStories($, group, monthFirst))).filter(isStoryList);
   lists.sort((a, b) => listScore(b) - listScore(a));
   return lists[0] ?? [];
 }
 
-function readStories($, group) {
+function readStories($, group, monthFirst) {
   const urlOf = new Map(group.map((link) => [link.anchor, link.url]));
   return group.map(({ anchor, url, title }) => {
     const block = storyBlock($, anchor, urlOf);
-    return { url, title, summary: findSummary($, block, title), published_at: findDate($, block, title) };
+    return { url, title, summary: findSummary($, block, title), published_at: findDate($, block, title, monthFirst) };
   });
 }
 
@@ -102,14 +105,14 @@ function storyBlock($, anchor, urlOf) {
   return block;
 }
 
-function findDate($, block, title) {
+function findDate($, block, title, monthFirst) {
   const time = block.find("time").first();
   const datetime = time.attr("datetime");
   if (datetime && !isNaN(new Date(datetime).getTime())) return new Date(datetime).toISOString();
 
   const dateText = time.text() || block.find('[class*="date" i]').first().text();
   // Without a marked date, look in the block's text, leaving out the headline: "Results for 30 June" isn't the date.
-  return parseDate(dateText) ?? parseDate(cleanText(block.text()).replace(title, ""));
+  return parseDate(dateText, monthFirst) ?? parseDate(cleanText(block.text()).replace(title, ""));
 }
 
 function findSummary($, block, title) {

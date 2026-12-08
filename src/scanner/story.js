@@ -32,17 +32,30 @@ export function clipSummary(text) {
   return summary.slice(0, MAX_SUMMARY_LENGTH).replace(/\s+\S*$/, "") + "…";
 }
 
+// A date written with slashes: 27/10/2026 (day first, UK) or 10/27/2026 (month first, US).
+const SLASHED_DATE = /\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/g;
+
+// Whether a page writes its slashed dates month first: one of them can only be read that way (11/30/2026),
+// and none can only be read day first (30/11/2026). Pages that don't tell are read day first, as before.
+export function writesMonthFirst(text) {
+  const dates = [...text.matchAll(SLASHED_DATE)].map(([, first, second]) => [Number(first), Number(second)]);
+  return dates.some(([first, second]) => second > 12 && first <= 12) && !dates.some(([first]) => first > 12);
+}
+
 // A date written on a page, as an ISO string, or null if there's none.
-export function parseDate(text) {
+// monthFirst: the page writes slashed dates month first (writesMonthFirst).
+export function parseDate(text, monthFirst = false) {
   const clean = cleanText(text);
   if (!clean) return null;
 
-  // UK format DD/MM/YYYY: chrono would read it as American.
-  const ukMatch = clean.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (ukMatch) {
-    const [, day, month, year] = ukMatch;
+  // A slashed date on its own: chrono would always read it month first.
+  const slashed = clean.match(new RegExp(`^${SLASHED_DATE.source}$`));
+  if (slashed) {
+    const [first, second, year] = slashed.slice(1).map(Number);
+    const [day, month] = monthFirst ? [second, first] : [first, second];
     const date = new Date(Date.UTC(year, month - 1, day));
-    return isNaN(date.getTime()) ? null : date.toISOString();
+    // An impossible date (month 30) would roll over into another year: it's no date.
+    return date.getUTCMonth() === month - 1 && date.getUTCDate() === day ? date.toISOString() : null;
   }
 
   // Strict: only full dates, so "Q3" or "Monday" in a headline isn't taken for one.
