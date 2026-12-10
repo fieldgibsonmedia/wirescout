@@ -15,6 +15,7 @@ An internal Field Gibson Media tool for journalists, in production since 2026-11
     - GitHub Actions runs it every hour (`.github/workflows/scanner.yml`), installing only the runtime packages (`npm ci --omit=dev`).
 - Daily digest: Node.js 22, same packages as the scanner. GitHub Actions runs it every 15 minutes (`.github/workflows/digest.yml`).
 - Admin emails: the same again, every hour (`.github/workflows/admin.yml`).
+- The database starts all three at their times (`pg_cron`, `public.start_workflow`, GitHub's "run now" with the token `github_actions_token` in the cloud project's Vault): since 2026-11-28 GitHub starts few scheduled runs. Their own schedule is the backup. The local database has no token, so it never starts them. See the last calls: `select * from net._http_response order by created desc limit 5;` (SQL Editor; 204 means the run started).
 - Git: GitHub (`fieldgibsonmedia/wirescout`), public. `main` is live; each update is built on its own branch and merged into `main` through a PR.
 
 The MVP stack is decided in `docs/mvp-plan.md`. Built so far:
