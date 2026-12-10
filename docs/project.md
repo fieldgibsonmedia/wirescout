@@ -44,6 +44,7 @@ All code lives in `src/`: the web app in `src/app/`, the scanner in `src/scanner
 - `src/digest/index.js`: the digest (below). `due.js` decides who gets one, `email.js` writes it. Tests next to them.
 - `src/scanner/index.js`: the scan (below). `check-source.js` checks one source and saves its stories and status, `read-source.js` picks feed or page, `feed.js` and `page.js` read them, `documents.js` reads a documents source's PDFs and `label-documents.js` labels them, `health.js` decides whether the scanner looks broken and writes the health email, `browser.js` opens pages in the hidden Chrome. Tests next to them (`*.test.js`).
 - `supabase/config.toml`: local Supabase settings (sign-ups on for allowed emails, the sign-up check, email templates).
+- `supabase/launcher/`: a small container that starts the local Supabase when it starts and stops it when it stops, so the Docker app's buttons work (below).
 - `supabase/templates/`: the account emails (confirm account, new password, email change). The cloud project needs the same templates pasted into its dashboard.
 - `supabase/migrations/`: the database schema and access rules, one SQL file per change.
 - `supabase/functions/check-links/`: an Edge Function that checks links before they're added, with the scanner's own code (`src/scanner/check-link.js`); for a documents list, that the page shows PDFs. The app sends one link per call (the free plan's 2 seconds of processing per call); signed-in users only.
@@ -134,6 +135,11 @@ npm ci
 
 - Docker Desktop must be running.
 - Start: `npx supabase start`. Stop: `npx supabase stop`.
+- Or with the Docker app's start and stop buttons, after a one-time setup:
+    1. In the repository root: `docker compose -f supabase/launcher/compose.yaml up -d --build`. It starts the local Supabase.
+    2. In the Docker app, Containers → `wirescout`: stop stops the local Supabase (its data is kept), start starts it again.
+    - It uses this folder's path, so run step 1 again after moving the repository, and after a change in `supabase/launcher/` or the Supabase CLI version in `package.json` (also set it in `supabase/launcher/Dockerfile`).
+    - The `npx supabase` commands still work alongside it. After `npx supabase stop`, the button shows running: stop and start it to bring the Supabase back.
 - Local URLs and demo keys: `npx supabase status`. Local emails (account and password emails) go to Mailpit at http://127.0.0.1:54324.
 - New schema change: `npx supabase migration new <name>`, then `npx supabase db reset` to rebuild the local database.
 - Edge Functions run with the local Supabase. If it was started before a function existed, run `npx supabase functions serve --env-file supabase/functions/.env`.

@@ -2,6 +2,13 @@
 
 Newest first. One entry per job: date, what was done, what's next.
 
+## 2026-12-10: Local Supabase from the Docker app's buttons (branch `next-update`)
+
+- Done (Ken asked for it): `supabase/launcher/` (compose file, Dockerfile, start script), a container that runs `supabase start` when it starts and `supabase stop` when it stops. It takes the repository's path from the folder it's set up in. Setup in `docs/project.md`, "Local Supabase". No change for users, no version raise.
+- Checked: set up from the repository root; the container's stop and start (`docker stop`/`docker start`, the same calls as the buttons): all 12 Supabase containers stop, then start; `npx supabase db reset`, `stop`, `start` from the Mac; unit tests (90), pgTAP (168), db lint, type-check, build; signing in as the dev account in the app.
+- Not checked: clicking the buttons in the Docker app itself (Ken tested them on the temporary copy, same files apart from the path); a computer other than Ken's Mac.
+- Release: nothing on live.
+
 ## 2026-12-08: End of session, where things stand
 
 - v0.7.11 is live (PR #35): pages built with JavaScript read in a hidden Chrome, US dates, clean headlines. No open branch of that update.
