@@ -444,7 +444,7 @@ Why: GitHub starts scheduled runs when it has capacity. On 2026-11-05 the digest
     4. Merge the release PR. Then check the next run in GitHub → Actions → Daily digest: its event is `workflow_dispatch`, a few seconds after :05, :20, :35 or :50.
 - Postponed by Ken (2026-11-05): a digest late now and then is fine for now. Built and checked locally on branch `digest-on-time` (pushed, not merged). To pick it up: merge `origin/main` into that branch, run the checks again, then Ken's production steps above.
 
-### Scheduled jobs on time (approved 2026-12-08, built in v0.7.12)
+### Scheduled jobs on time (approved 2026-12-08, live in v0.7.12 since 2026-12-10)
 
 Replaces "Daily digest on time" above: the same fix, for all three jobs.
 

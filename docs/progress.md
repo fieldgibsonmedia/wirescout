@@ -2,6 +2,14 @@
 
 Newest first. One entry per job: date, what was done, what's next.
 
+## 2026-12-10: End of session (2), where things stand
+
+- v0.7.12 is live (PR #36): the database starts the scanner, digest and admin emails on time. GitHub's schedule is the backup. If a job looks late: `select * from net._http_response order by created desc limit 5;` (SQL Editor, 204 is good).
+- The GitHub token never expires (Ken's choice). It's `wirescout-scheduled-jobs` on `fieldgibsonmedia`; to replace it, `docs/mvp-plan.md`, "When the token expires".
+- Branch `next-update` is up to date with `main` and holds only progress notes. The next update's jobs go there. `digest-on-time` is deleted.
+- Nothing open from this job. Still open from before: the bond team's first documents list; the 3 Cloudflare sites showing "No stories found" (left out, 2026-12-08); PostHog's reverse proxy for ad blockers (`docs/mvp-plan.md`).
+- Local: the Supabase launcher is running; database reset today (only the seeded dev account).
+
 ## 2026-12-10: Release of Scheduled jobs on time, v0.7.12 (PR #36)
 
 - Ken's production steps (`docs/mvp-plan.md`, "Scheduled jobs on time"):
@@ -11,7 +19,7 @@ Newest first. One entry per job: date, what was done, what's next.
     4. Done 2026-12-10: `npx supabase db push --linked` (repository root, `next-update`) applied only `20261208163444_scheduled_jobs_on_time.sql`.
     5. Checked 2026-12-10 (GitHub → Actions): the Scanner started at 11:17:01 UTC and the Daily digest at 11:20:01, both with the event `workflow_dispatch`, both passed. Before: the last scheduled runs were at 09:35 (scanner) and 03:20 (digest).
     6. Done 2026-12-10: PR #36 merged. The app's deploy failed once (GitHub didn't find the just-uploaded package, a glitch on its side); Ken re-ran the failed job and it passed at 11:28 UTC. wirescout.app serves v0.7.12.
-- Next: nothing urgent. Branch `digest-on-time` has no use: delete it once Ken says so.
+- Next: nothing urgent. Branch `digest-on-time` deleted, locally and on GitHub (Ken, 2026-12-10).
 - Also checked: v0.7.11's hidden Chrome works on live. The 11:17 scanner run: "Checked 158 sources: 143 working (1 read with a browser)", no "Chrome didn't start".
 
 ## 2026-12-10: Review of Scheduled jobs on time

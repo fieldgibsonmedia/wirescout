@@ -9,7 +9,7 @@ Bugs found while working on something else. One entry each: date, what, where, h
 - 2026-11-03: the digest, set for every 15 minutes, ran only about once an hour on 2–3 November (35 runs in 35 hours). If that's too late, a more punctual trigger (an outside scheduler starting the workflow) is an option.
 - 2026-11-05: the digest ran at 11:20 and then 12:29 UTC (4 runs skipped): Ken's 11:30 digest arrived an hour late.
 - Fix built and postponed (2026-11-05): the database starts the digest itself, on branch `digest-on-time` (`docs/mvp-plan.md`, "Daily digest on time").
-- Fix in v0.7.12 (2026-12-08, live once released, with Ken's token): the database starts all three jobs (`docs/mvp-plan.md`, "Scheduled jobs on time").
+- Fixed in v0.7.12, live since 2026-12-10: the database starts all three jobs (`docs/mvp-plan.md`, "Scheduled jobs on time"). First on-time runs: scanner 11:17:01 UTC, digest 11:20:01. GitHub's own schedule stays as the backup.
 - 2026-12-08: much worse since 28 November, around midday UTC. The scanner went from about 20 runs a day to 1–3, the digest to 1–4 (of 96), the admin emails to 1–3. The runs that start take about a minute and pass. GitHub just doesn't start the rest; the workflows are active and nothing was pushed then.
 - See it: GitHub → Actions → a workflow's runs, against its cron times.
 
