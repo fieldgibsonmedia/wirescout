@@ -6,6 +6,10 @@
 export const releaseNotes: { version: string; notes: string[] }[] = [
     {
         version: __APP_VERSION__,
+        notes: ['Wirescout checks your sources every hour again, and your daily digest arrives on time.'],
+    },
+    {
+        version: '0.7.11',
         notes: ["Headlines no longer carry the date or labels a news page shows next to them, such as \"December 3, 2026 |\"."],
     },
     {

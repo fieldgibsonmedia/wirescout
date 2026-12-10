@@ -1,0 +1,15 @@
+# Starts and stops the local Supabase from the Docker app's buttons (docs/project.md, "Local Supabase").
+# Run from the repository root: docker compose -f supabase/launcher/compose.yaml up -d --build
+name: wirescout
+services:
+  supabase:
+    build: .
+    image: wirescout-supabase-launcher
+    working_dir: ${PWD}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      # The repository at the same path as on this computer: the CLI hands these paths to Docker for the Supabase containers.
+      - ${PWD}:${PWD}
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    stop_grace_period: 2m

@@ -423,6 +423,8 @@ Why: the sign-up check (`hook_before_user_created`) runs only when an account is
 
 ### Daily digest on time (postponed 2026-11-05)
 
+Replaced (2026-12-08) by "Scheduled jobs on time" below, for all three jobs.
+
 Why: GitHub starts scheduled runs when it has capacity. On 2026-11-05 the digest ran at 11:20 and then 12:29 UTC (4 runs skipped), so Ken's 11:30 digest arrived at 12:29 (`docs/known-issues.md`, "GitHub starts scheduled runs late"). To be done in a new session.
 
 1. One migration: turn on `pg_cron` and `pg_net` (built into Supabase, free plan included). A function `public.start_digest()` (security definer, no execute for `public`, `anon`, `authenticated`) reads the secret `github_digest_token` from Vault (`vault.decrypted_secrets`) and, with `net.http_post`, calls GitHub's "run now" for the digest: `POST https://api.github.com/repos/fieldgibsonmedia/wirescout/actions/workflows/digest.yml/dispatches`, body `{"ref":"main"}`, headers `Authorization: Bearer <token>`, `Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2022-11-28`, `User-Agent: wirescout`. No secret: it does nothing. A `pg_cron` job runs it at :05, :20, :35, :50 (same times as `digest.yml`).
@@ -441,6 +443,32 @@ Why: GitHub starts scheduled runs when it has capacity. On 2026-11-05 the digest
     3. Push the migration (`npx supabase db push --linked`).
     4. Merge the release PR. Then check the next run in GitHub → Actions → Daily digest: its event is `workflow_dispatch`, a few seconds after :05, :20, :35 or :50.
 - Postponed by Ken (2026-11-05): a digest late now and then is fine for now. Built and checked locally on branch `digest-on-time` (pushed, not merged). To pick it up: merge `origin/main` into that branch, run the checks again, then Ken's production steps above.
+
+### Scheduled jobs on time (approved 2026-12-08, built in v0.7.12)
+
+Replaces "Daily digest on time" above: the same fix, for all three jobs.
+
+Why: since 2026-11-28 around midday UTC, GitHub starts few of our scheduled runs. The scanner went from about 20 runs a day to 1–3, the digest from 96 checks to 1–4, the admin emails from 24 to 1–3. The runs that start pass in about a minute (`docs/known-issues.md`, "GitHub starts scheduled runs late"). Journalists get stories many hours late, and digests late.
+
+1. One migration, from the `digest-on-time` code: turn on `pg_cron` and `pg_net` (built into Supabase, free plan included). A function `public.start_workflow(workflow text)` (security definer, no execute for `public`, `anon`, `authenticated`, `service_role`; only `scanner.yml`, `digest.yml` or `admin.yml`) reads the token `github_actions_token` from Vault and asks GitHub to run that workflow now (`POST …/actions/workflows/<workflow>/dispatches`, `{"ref":"main"}`). No token, as in the local database: it does nothing.
+2. Three `pg_cron` jobs, at the workflows' own times: scanner at :17, digest at :05, :20, :35, :50, admin emails at :40.
+3. The workflows don't change: they already accept "run now" (`workflow_dispatch`), and GitHub's own schedule stays as a backup. Both starting at once is safe: each runs one at a time (`concurrency`), and a second run sends nothing twice (stories saved once per link, `last_digest_at`, `notified_at`, the health email once per break).
+4. pgTAP tests: without the token nothing is sent; only the 3 workflows are accepted; signed-in users and visitors can't run it; the 3 cron jobs exist with their times.
+5. Version 0.7.12, What's new: "Wirescout checks your sources every hour again, and your daily digest arrives on time."
+6. Docs: `docs/project.md` (the three workflows: started by the database, GitHub's schedule as backup), the known issue, and the old section above marked replaced. Branch `digest-on-time` then has no use: delete it once Ken says so.
+
+- Cost: free. About 150 "run now" calls a day, far under GitHub's limits; public repo, so no Actions minutes billed.
+- Why not an outside timer (e.g. cron-job.org): the GitHub token would sit with another company. Vault keeps it in our own Supabase project.
+- How to see a failed call: `select * from net._http_response order by created desc limit 5;` (SQL Editor). GitHub answers 204 when the run starts. A failed call costs nothing: GitHub's own schedule still runs the job, late.
+- Live impact: when the scanner, digest and admin emails run, for everyone. What they send and to whom doesn't change. 1 migration (schema) and a new production token: Ken's ok (`workflow.md`).
+- Production steps (Ken), in this order:
+    1. Create a fine-grained GitHub token (account `fieldgibsonmedia`): Settings → Developer settings → Fine-grained tokens → Generate new token. Resource owner `fieldgibsonmedia`, only the `wirescout` repository, permission Actions: Read and write, nothing else. Expiry: the longest allowed; record the date in `docs/progress.md`.
+    2. Check that the API can't reach the call queue (the token sits in `net.http_request_queue` for a moment, and pg_net lets every database role read it): Supabase dashboard → Project Settings → Data API → Exposed schemas shows only `public` and `graphql_public`. If `net` is there: stop, and tell the developer.
+    3. Save the token in the cloud project (Supabase dashboard → SQL Editor): `select vault.create_secret('<token>', 'github_actions_token');`. Don't save the query as a snippet.
+    4. Push the migration (repository root, on the update's branch): `npx supabase db push --linked`. The fix is live from this push.
+    5. Check right after the push, before the merge: at the next :05, :20, :35 or :50, GitHub → Actions → Daily digest shows a run with the event `workflow_dispatch`. If not: `select * from net._http_response order by created desc limit 5;` (SQL Editor): 204 is good, 401 or 403 means the token is wrong.
+    6. Merge the release PR. It only publishes the app with v0.7.12.
+- When the token expires: the jobs fall back to GitHub's late timer until Ken saves a new one (`select vault.update_secret((select id from vault.secrets where name = 'github_actions_token'), '<new token>');`). Nothing warns us: Ken sets a calendar reminder a week before the expiry date.
 
 ### Document lists for bond alerts (approved 2026-11-05)
 

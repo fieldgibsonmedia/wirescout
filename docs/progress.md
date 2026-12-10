@@ -2,6 +2,60 @@
 
 Newest first. One entry per job: date, what was done, what's next.
 
+## 2026-12-10: Review of Scheduled jobs on time
+
+- Reviewed in a Fable session: no blocking problem.
+- 4 small things: the `service_role` revoke, 3 more test assertions, the check right after the migration push, a calendar reminder for the token's expiry. All done in the 2026-12-08 entry below, with the checks.
+
+## 2026-12-10: End of session, where things stand
+
+- Pushed on `next-update` today: the Docker launcher for the local Supabase (`5990dcf`) and the rule "Who does what" in `workflow.md` (`d030dec`: Fable reviews and plans, Opus builds and runs).
+- Still **uncommitted** on `next-update`: job "Scheduled jobs on time" (v0.7.12), never reviewed by Ken. Next: a Fable session reviews it and writes the plan (Ken has the prompt from the chat); then Opus makes the fixes, runs the open local cron check and the "Before a PR" checks, commits after Ken's "approve", opens the PR; Ken runs the production steps (token, Vault, migration push, merge).
+- Urgent, as before: until it's live, GitHub starts the scanner 1–3 times a day and the digest 1–4 times.
+- Still open: v0.7.11's first scanner run with Chrome not yet seen; branch `digest-on-time` to delete once Ken says so.
+- Local: the launcher is set up from the repository root and running (Docker app → Containers → `wirescout`). Database reset today: only the seeded dev account, with `next-update`'s migrations.
+
+## 2026-12-10: Local Supabase from the Docker app's buttons (branch `next-update`)
+
+- Done (Ken asked for it): `supabase/launcher/` (compose file, Dockerfile, start script), a container that runs `supabase start` when it starts and `supabase stop` when it stops. It takes the repository's path from the folder it's set up in. Setup in `docs/project.md`, "Local Supabase". No change for users, no version raise.
+- Checked: set up from the repository root; the container's stop and start (`docker stop`/`docker start`, the same calls as the buttons): all 12 Supabase containers stop, then start; `npx supabase db reset`, `stop`, `start` from the Mac; unit tests (90), pgTAP (168), db lint, type-check, build; signing in as the dev account in the app.
+- Not checked: clicking the buttons in the Docker app itself (Ken tested them on the temporary copy, same files apart from the path); a computer other than Ken's Mac.
+- Release: nothing on live.
+
+## 2026-12-08: End of session (2), where things stand
+
+- Job "Scheduled jobs on time" (v0.7.12) is built on `next-update` and **uncommitted**: waiting for Ken's review and "approve" to commit and push. Then the PR, with Ken's 4 production steps before the merge (`docs/mvp-plan.md`, "Scheduled jobs on time").
+- Urgent: until it's live, GitHub starts the scanner 1–3 times a day and the digest 1–4 times (since 2026-11-28).
+- v0.7.11's first scanner run (Chrome, "read with a browser") still not seen: no scanner run since 07:41 UTC by 16:38.
+- Then: branch `digest-on-time` has no use; delete it once Ken says so.
+
+## 2026-12-08: Scheduled jobs on time, v0.7.12 (branch `next-update`)
+
+- Why: since 2026-11-28 GitHub starts 1–3 scanner runs a day (of 24) and 1–4 digest runs (of 96). Plan in `docs/mvp-plan.md`, "Scheduled jobs on time" (approved by Ken).
+- Done: migration `20261208163444_scheduled_jobs_on_time.sql` (`pg_cron`, `pg_net`, `public.start_workflow`, 3 cron jobs at the workflows' times), from the `digest-on-time` code. Workflows unchanged. What's new, version 0.7.12.
+- Checked: `npx supabase db reset`, pgTAP (177, 9 new), db lint, unit tests (90), type-check, build; the 3 cron jobs exist locally, with 0 calls queued.
+- Fixes from the review (2026-12-10): `service_role` can't run `start_workflow` either; 3 more test assertions (the call sends the saved token, runs from `main`, the scanner's key is refused); the plan's production steps check right after the migration push, add a check of the API's exposed schemas, and a calendar reminder for the token's expiry.
+- Checked again (2026-12-10): `npx supabase db reset`, pgTAP (180, 12 in this file), db lint, unit tests (90), type-check, build; `npm run types` leaves `database.types.ts` as it is. Local timers fired: `start-digest` at 10:35 and 10:50 UTC and `start-admin` at 10:40, all `succeeded`, with `net.http_request_queue` and `net._http_response` empty (no token, no call).
+- Found (2026-12-10): pg_net lets every database role read its call queue, where the token sits for a moment. As `authenticated` and `anon` a select isn't refused. The API can't reach it: locally it serves only `public` and `graphql_public` (a visitor asking for `net` gets "Invalid schema"). Kept as it is (Ken, 2026-12-10); Ken checks the cloud project's exposed schemas before saving the token (production step 2).
+- Not checked: a real call to GitHub (needs the token, cloud only); the cloud project's exposed schemas (Ken's step).
+- Release (Ken), in this order: create the GitHub token, check the exposed schemas, save the token in Vault, push the migration, check the next digest run, merge (steps in the plan). Then: branch `digest-on-time` has no use; delete it once Ken says so.
+
+## 2026-12-08: End of session, where things stand
+
+- v0.7.11 is live (PR #35): pages built with JavaScript read in a hidden Chrome, US dates, clean headlines. No open branch of that update.
+- Branch `next-update` (from `main`, pushed) holds only progress notes. The next update's jobs go there.
+- To check next session, first thing: the first scanner run on the new code (`ea63548`; none had started by 16:31 UTC). GitHub → Actions → Scanner → step "Scan": the line "Checked … (N read with a browser)" with N above 0 if any followed page needs it, and no "Chrome didn't start". If Chrome didn't start: add a `npx playwright install chromium` step to `scanner.yml` (a CI change, Ken's ok).
+- Tell the journalist (Ken): SiriusPoint and Hartford work with their RSS feeds (`https://investors.siriuspt.com/rss/pressrelease.aspx`, `https://newsroom.thehartford.com/rss/pressrelease.aspx`); Markel needs its news page (`/about-us/news-and-press`), not the homepage. QBE stays blocked.
+- Left out (Ken, 2026-12-08): why the 3 Cloudflare sites may show "No stories found" on live rather than "blocked" (would need a read-only query on live).
+- Still open from before: `digest-on-time` (postponed, pushed, not merged); the bond team's first list.
+- Local: database reset before the PR (only the seeded dev account).
+
+## 2026-12-08: Release of v0.7.10 and v0.7.11 (PR #35)
+
+- Released: PR #35 merged by Ken at 16:06 UTC; the deploy passed and `wirescout.app` serves v0.7.11 (checked in its code). No production steps (no migration, no function deploy). Branch deleted; `next-update` made again from `main` for the next update.
+- Still to check: the first scanner run on the new code logs "(N read with a browser)" and no "Chrome didn't start".
+- Left out (Ken): SiriusPoint, Hartford, QBE (Cloudflare). SiriusPoint and Hartford have RSS feeds the journalist can paste (`/rss/pressrelease.aspx`).
+
 ## 2026-12-08: Clean headlines, v0.7.11 (branch `next-update`, job 2)
 
 - Done (Ken asked for it): a story link without a heading takes its `title` when the card shows it (Markel), else its text without the date and separator (KKR, "December 3, 2026 | …"). What's new, version 0.7.11.

@@ -1,8 +1,14 @@
 # How a job runs
 
-Core rule, adapted for Wirescout. Last edited: 2026-10-27.
+Core rule, adapted for Wirescout. Last edited: 2026-12-10.
 
 "Ask Ken" means ask in the chat and wait for his answer. Never guess just to keep going.
+
+## Who does what (Ken, 2026-12-10)
+
+- Fable reviews and plans only: it reads files and writes reviews, plans and handover prompts. It never runs commands that build, test or change anything, never edits files, and never commits or pushes.
+- Opus builds and runs: code changes, checks, commits and pushes, from the plan.
+- A handover prompt for a Fable session says this in its first line.
 
 ## Before writing code
 
