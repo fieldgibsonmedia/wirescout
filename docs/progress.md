@@ -2,6 +2,14 @@
 
 Newest first. One entry per job: date, what was done, what's next.
 
+## 2026-12-10: End of session, where things stand
+
+- Pushed on `next-update` today: the Docker launcher for the local Supabase (`5990dcf`) and the rule "Who does what" in `workflow.md` (`d030dec`: Fable reviews and plans, Opus builds and runs).
+- Still **uncommitted** on `next-update`: job "Scheduled jobs on time" (v0.7.12), never reviewed by Ken. Next: a Fable session reviews it and writes the plan (Ken has the prompt from the chat); then Opus makes the fixes, runs the open local cron check and the "Before a PR" checks, commits after Ken's "approve", opens the PR; Ken runs the production steps (token, Vault, migration push, merge).
+- Urgent, as before: until it's live, GitHub starts the scanner 1–3 times a day and the digest 1–4 times.
+- Still open: v0.7.11's first scanner run with Chrome not yet seen; branch `digest-on-time` to delete once Ken says so.
+- Local: the launcher is set up from the repository root and running (Docker app → Containers → `wirescout`). Database reset today: only the seeded dev account, with `next-update`'s migrations.
+
 ## 2026-12-10: Local Supabase from the Docker app's buttons (branch `next-update`)
 
 - Done (Ken asked for it): `supabase/launcher/` (compose file, Dockerfile, start script), a container that runs `supabase start` when it starts and `supabase stop` when it stops. It takes the repository's path from the folder it's set up in. Setup in `docs/project.md`, "Local Supabase". No change for users, no version raise.
