@@ -2,7 +2,17 @@
 
 Newest first. One entry per job: date, what was done, what's next.
 
-## 2026-12-15: Stories titled "$name" (v0.7.13, on `next-update`)
+## 2026-12-15: Release of the "$name" fix, v0.7.13 (PR #37)
+
+- Ken's production steps, all done 2026-12-15:
+    1. Cloud SQL Editor: 49 sources read a feed other than their own address. Below half of the 143 working, so the health email can't fire from this change alone.
+    2. `npx supabase functions deploy check-links` (repository root, `next-update`).
+    3. `npx supabase functions deploy scan-new-sources` (same place).
+    4. Merged PR #37 at 11:29 UTC. The web app deploy passed.
+    5. Cloud SQL Editor: 15 stories titled `$name` counted, deleted, and counted again: 0.
+- Open: compare the first live scan's "working" count with 143 of 158 (2026-12-10).
+
+## 2026-12-15: Stories titled "$name" (v0.7.13)
 
 - A journalist saw many "$name" stories from axaxl.com. Cause: the scanner couldn't read its press page, took a guessed feed unchecked, and that feed holds other articles, many titled `$name` (`docs/known-issues.md`).
 - Fixed for any site, in 3 parts: "Read more" cards are read (`page.js`); with no stories on the page, a feed counts only if the page, or the page in the hidden Chrome, links to its stories (`read-source.js`); a headline on 3 or more links is no headline (`story.js`).
