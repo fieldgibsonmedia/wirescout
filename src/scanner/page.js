@@ -1,9 +1,13 @@
 import * as cheerio from "cheerio";
-import { cleanLink, cleanText, clipSummary, parseDate, uniqueStories, writesMonthFirst } from "./story.js";
+import { cleanLink, cleanText, clipSummary, isDateOnly, parseDate, uniqueStories, writesMonthFirst } from "./story.js";
 
 // A list needs at least this many stories, so a few stray links aren't taken for one.
 const MIN_STORIES = 3;
 const MIN_AVERAGE_TITLE_LENGTH = 35;
+
+// A link that only points to the story next to it: "Read more", "Learn more", "Read in German", "View details".
+const READ_MORE = /^(read|learn|see|view|find out|discover|continue|more|details|full)\b/i;
+const READ_MORE_MAX_WORDS = 4;
 
 // The stories on a news page, found without selectors: the biggest group of links that
 // sit in the same kind of block and read like headlines.
@@ -11,34 +15,100 @@ export function readPage(html, pageUrl) {
   const $ = cheerio.load(html);
   const pageLink = cleanLink(pageUrl);
   const groups = new Map();
+  const readMoreLinks = [];
 
   $("a[href]").each((_, anchor) => {
     const $anchor = $(anchor);
     if (isSiteMenu($anchor)) return;
 
     const url = cleanLink($anchor.attr("href"), pageUrl);
-    const title = findTitle($, $anchor);
-    if (!url || url === pageLink || !looksLikeHeadline(title)) return;
+    if (!url || url === pageLink) return;
 
-    const key = blockKind($, anchor);
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push({ anchor, url, title });
+    const title = findTitle($, $anchor);
+    if (looksLikeHeadline(title)) return addTo(groups, blockKind($, anchor), { anchor, url, title });
+
+    const card = isReadMore(cleanText($anchor.text())) && readMoreCard($, $anchor);
+    if (card) readMoreLinks.push({ anchor, url, ...card });
   });
+
+  // The cards' kind groups them, not the links': a card's links can sit in different wrappers.
+  const cardGroups = new Map();
+  for (const link of oneLinkPerCard($, readMoreLinks)) addTo(cardGroups, blockKind($, link.card), link);
 
   // Each text apart: the page's text() runs neighbouring blocks together ("2026" + "11/30/2026").
   const texts = $("body *:not(script, style)").contents().toArray().filter((node) => node.type === "text");
   const monthFirst = writesMonthFirst(texts.map((node) => node.data).join(" "));
-  const lists = [...groups.values()].map((group) => uniqueStories(readStories($, group, monthFirst))).filter(isStoryList);
+  const read = (group) => uniqueStories(readStories($, group, monthFirst));
+  // A list of "Read more" cards must be dated, so a row of teasers ("Learn more" about a product) isn't news.
+  const lists = [
+    ...[...groups.values()].map(read).filter(isStoryList),
+    ...[...cardGroups.values()].map(read).filter((stories) => isStoryList(stories) && datedShare(stories) >= 0.5),
+  ];
   lists.sort((a, b) => listScore(b) - listScore(a));
   return lists[0] ?? [];
 }
 
+function addTo(groups, key, link) {
+  if (!groups.has(key)) groups.set(key, []);
+  groups.get(key).push(link);
+}
+
 function readStories($, group, monthFirst) {
   const urlOf = new Map(group.map((link) => [link.anchor, link.url]));
-  return group.map(({ anchor, url, title }) => {
+  return group.map(({ anchor, url, title, summary }) => {
     const block = storyBlock($, anchor, urlOf);
-    return { url, title, summary: findSummary($, block, title), published_at: findDate($, block, title, monthFirst) };
+    return {
+      url,
+      title,
+      summary: findSummary($, block, title) ?? clipSummary(summary),
+      published_at: findDate($, block, title, monthFirst),
+    };
   });
+}
+
+function isReadMore(text) {
+  return READ_MORE.test(text) && text.split(" ").length <= READ_MORE_MAX_WORDS;
+}
+
+// A "Read more" link's card: the smallest block around it that shows a headline which isn't a link.
+// Its headline is its first heading, else its first text-only element that reads like one and isn't a date
+// (the card's visible text: an aria-label can be escaped twice, "&amp;amp;"). The next long one is its summary.
+function readMoreCard($, $anchor) {
+  for (let card = $anchor.parent(); card.length && !card.is("body"); card = card.parent()) {
+    const heading = card.find("h1, h2, h3, h4, h5, h6, [role=heading]").first();
+    if (heading.length) {
+      // A headline that's a link is a story of its own, found through that link.
+      const isLink = heading.closest("a").length || heading.find("a").length;
+      return isLink ? null : cardHeadline(card, [heading.text()]);
+    }
+
+    const texts = card
+      .find("*")
+      .toArray()
+      .filter((element) => element.children.every((child) => child.type === "text") && !$(element).is("a, p, time, script, style"))
+      .filter((element) => !$(element).closest("a").length)
+      .map((element) => cleanText($(element).text()))
+      .filter((text) => looksLikeHeadline(text) && !isDateOnly(text));
+    if (texts.length) return cardHeadline(card, texts);
+  }
+  return null;
+}
+
+function cardHeadline(card, [title, ...rest]) {
+  const headline = cleanText(title);
+  if (!looksLikeHeadline(headline)) return null;
+  return { card: card[0], title: headline, summary: rest.find((text) => text.length >= 40) ?? null };
+}
+
+// One story per card: its first link ("Read more", then "Read in German"). A card that holds another card
+// is the list around them, reached from a card without a headline: it's left out.
+function oneLinkPerCard($, links) {
+  const cards = new Set(links.map((link) => link.card));
+  return links.filter(
+    (link, index) =>
+      links.findIndex((other) => other.card === link.card) === index &&
+      ![...cards].some((card) => card !== link.card && $.contains(link.card, card)),
+  );
 }
 
 // Menus have short labels ("About us", "Media relations statements"): headlines are longer.
@@ -48,8 +118,11 @@ function isStoryList(stories) {
 
 // The page's story list is the one with the most, longest and dated headlines.
 function listScore(stories) {
-  const datedShare = stories.filter((story) => story.published_at).length / stories.length;
-  return stories.length * averageTitleLength(stories) * (1 + datedShare);
+  return stories.length * averageTitleLength(stories) * (1 + datedShare(stories));
+}
+
+function datedShare(stories) {
+  return stories.filter((story) => story.published_at).length / stories.length;
 }
 
 function averageTitleLength(stories) {

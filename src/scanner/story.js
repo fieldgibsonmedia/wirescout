@@ -64,6 +64,13 @@ export function parseDate(text, monthFirst = false) {
   return parsed && parsed <= Date.now() + ONE_DAY_MS ? parsed.toISOString() : null;
 }
 
+// Whether the text is only a date ("December 9, 2026", "Published 9 Dec 2026"), not a headline that names one.
+export function isDateOnly(text) {
+  const clean = cleanText(text);
+  const [found] = chrono.strict.parse(clean);
+  return Boolean(found) && clean.replace(found.text, "").split(" ").filter(Boolean).length <= 1;
+}
+
 // Keeps the first story for each link, up to MAX_STORIES.
 export function uniqueStories(stories) {
   const seen = new Set();
