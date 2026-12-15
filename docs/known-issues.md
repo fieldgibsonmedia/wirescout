@@ -13,6 +13,14 @@ Bugs found while working on something else. One entry each: date, what, where, h
 - 2026-12-08: much worse since 28 November, around midday UTC. The scanner went from about 20 runs a day to 1–3, the digest to 1–4 (of 96), the admin emails to 1–3. The runs that start take about a minute and pass. GitHub just doesn't start the rest; the workflows are active and nothing was pushed then.
 - See it: GitHub → Actions → a workflow's runs, against its cron times.
 
+## 2026-12-15: Stories titled "$name" from a feed that isn't the page's
+
+- Reported by a journalist: a watch list showed many stories titled "$name" from axaxl.com.
+- Cause: the scanner couldn't read the press page (headlines in plain blocks, links that only say "Read More"), so it took the guessed feed `/press-releases/rss` unchecked. That feed holds other articles, 31 of its 50 titled `$name`.
+- Fixed in v0.7.13 (2026-12-15, live once released), for any site: "Read more" cards are read (`readMoreCard`, `src/scanner/page.js`); with no stories on the page, a feed counts only if the page links to its stories (`feedMatchesPage`, `src/scanner/read-source.js`); a headline on 3 or more links is no headline (`uniqueStories`, `src/scanner/story.js`).
+- The saved "$name" stories stay until Ken deletes them (`docs/progress.md`). The real articles saved from that feed stay as old stories.
+- See it: `readSource` on `https://axaxl.com/press-releases` before v0.7.13 returns the feed.
+
 ## 2026-12-08: US dates (MM/DD/YYYY) are read as UK dates
 
 - Fixed in v0.7.10 (2026-12-08, live once released): a page with a date that can only be month first (11/30/2026) has all its slashed dates read month first, and an impossible date is no date (`writesMonthFirst`, `src/scanner/story.js`).
@@ -48,6 +56,7 @@ Bugs found while working on something else. One entry each: date, what, where, h
 
 - Fixed on 2026-11-05 when the page shows its own stories: a feed it names is used only if it matches them (`feedMatchesPage`, `src/scanner/read-source.js`).
 - Still open when the scanner can't read the page's own stories (e.g. built with JavaScript): any feed the page names, or a guessed `/feed`, is used, and can hold more than the page. Capgemini (`/news/press-releases/`) still reads the site-wide `/feed/` (checked 2026-11-05; why not checked).
+- Fixed in v0.7.13 (2026-12-15, live once released) for pages without stories too: a feed counts only if the page, or the page in the hidden Chrome, links to at least half of its top 10 stories. Retested 2026-12-15: Capgemini refuses `/feed/` and reads its 10 press releases in the hidden Chrome (hourly scan only; the link check in the app finds none).
 - See it: the source's `feed_url` in Table Editor → `sources`.
 
 ## 2026-10-29: An email change isn't checked against the allowed list

@@ -2,6 +2,14 @@
 
 Newest first. One entry per job: date, what was done, what's next.
 
+## 2026-12-15: Stories titled "$name" (v0.7.13, on `next-update`)
+
+- A journalist saw many "$name" stories from axaxl.com. Cause: the scanner couldn't read its press page, took a guessed feed unchecked, and that feed holds other articles, many titled `$name` (`docs/known-issues.md`).
+- Fixed for any site, in 3 parts: "Read more" cards are read (`page.js`); with no stories on the page, a feed counts only if the page, or the page in the hidden Chrome, links to its stories (`read-source.js`); a headline on 3 or more links is no headline (`story.js`).
+- Checked: all "Before a PR" commands pass (97 unit tests). Local scan: AXA reads its 10 English press releases from the page, Capgemini its 10 through Chrome (no longer the site-wide `/feed/`). 14 public news pages read with old and new code: only AXA and Capgemini changed.
+- Cost: live scanner runs take 3–4 minutes of the workflow's 30. A browser render takes up to 20 seconds, so the limit holds; the workflow is unchanged.
+- Open, Ken after the merge: redeploy `check-links` and `scan-new-sources`; count, then delete the saved "$name" stories (cloud SQL Editor, steps in the PR). Record both here with the date.
+
 ## 2026-12-10: End of session (2), where things stand
 
 - v0.7.12 is live (PR #36): the database starts the scanner, digest and admin emails on time. GitHub's schedule is the backup. If a job looks late: `select * from net._http_response order by created desc limit 5;` (SQL Editor, 204 is good).
