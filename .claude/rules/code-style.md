@@ -1,6 +1,6 @@
 # Code style
 
-Core rule, adapted for Wirescout. Last edited: 2026-10-27.
+Core rule, adapted for Wirescout. Last edited: 2026-12-15.
 
 ## Keep it simple
 
@@ -22,6 +22,7 @@ Core rule, adapted for Wirescout. Last edited: 2026-10-27.
 
 - Follow the repo's existing patterns, and put things where their kind already lives. Example: constants go next to the other constants.
 - Fix at the right layer, where the data is created or filtered, not with patches further down.
+- Fix the kind of problem, never the one source that showed it: each fix should stop similar cases on any site (Ken, 2026-12-15).
 - Before changing shared code (middleware, utils), check every caller.
 
 ## When something doesn't work

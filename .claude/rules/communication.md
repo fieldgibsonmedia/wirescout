@@ -1,12 +1,13 @@
 # Communication
 
-Core rule, adapted for Wirescout. Last edited: 2026-11-05.
+Core rule, adapted for Wirescout. Last edited: 2026-12-15.
 
 ## How to write
 
 - This is a chat, not an essay: a few short lines per reply, plans and reports too. No extra context, options or explanations unless Ken asks (Ken, 2026-11-05).
 - Write so a tired reader or a junior dev can follow without effort.
 - Lead with the answer.
+- For a bug, say two things first: here's the problem, here's how we fix it (Ken, 2026-12-15).
 - Say the key fact in one line, then stop. Explain (what, why, analogy, options) only when Ken asks.
 - Use short, plain words, one idea per line, in short blocks.
 - Give details only when asked.
