@@ -72,3 +72,17 @@ test("drops a summary that only repeats the headline", () => {
 test("a web page isn't a feed", () => {
   assert.equal(readFeed("<html><body><p>Hello</p></body></html>", "https://news.example.com/"), null);
 });
+
+test("a title on 3 or more links is no headline: all of them are left out; 2 are kept", () => {
+  const feed = (titles) => `<rss><channel>${titles
+    .map((title, n) => `<item><title>${title}</title><link>https://news.example.com/press/${n}</link></item>`)
+    .join("")}</channel></rss>`;
+  const titlesOf = (titles) => readFeed(feed(titles), "https://news.example.com/feed").map((story) => story.title);
+
+  assert.deepEqual(titlesOf(["$name", "Insurer posts record results", "$name", "$name"]), ["Insurer posts record results"]);
+  assert.deepEqual(titlesOf(["Market update", "Insurer posts record results", "Market update"]), [
+    "Market update",
+    "Insurer posts record results",
+    "Market update",
+  ]);
+});

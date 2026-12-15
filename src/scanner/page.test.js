@@ -108,3 +108,53 @@ test("a headline leaves out the date and labels the link also holds", () => {
     [1, 2, 3].map((n) => `Markel news number ${n} for the press and the brokers`),
   );
 });
+
+// A card whose headline isn't a link: its date, headline and summary sit in plain blocks, then links that only
+// say "Read More" or "Read in German", each in its own wrapper or none.
+const readMoreCard = (n, day) => `<div class="result-card">
+  <div class="card-body">
+    <div class="card-date">December ${day}, 2026</div>
+    <div class="card-heading" aria-label="Example Re appoints head of marine number ${n} &amp;amp; more">Example Re appoints head of marine number ${n} &amp; more</div>
+    <div class="card-text">Example Re today announced the appointment of a new head of marine for its European business.</div>
+    ${n === 1 ? "" : '<div class="link-wrap">'}<a class="more" href="/press/${n}">Read More</a>${n === 1 ? "" : "</div>"}
+    <div class="link-wrap"><a class="more" href="/de/press/${n}">Read in German</a></div>
+  </div>
+</div>`;
+
+test("reads cards whose only links say Read more: one story per card, with its headline, date and summary", () => {
+  const html = `<html><body><main><div id="results">${[[1, 9], [2, 3], [3, 1]].map(([n, day]) => readMoreCard(n, day)).join("")}</div></main></body></html>`;
+  assert.deepEqual(
+    readPage(html, PAGE_URL).map((story) => ({ ...story, published_at: story.published_at?.slice(0, 10) })),
+    [[1, 9], [2, 3], [3, 1]].map(([n, day]) => ({
+      url: `https://news.example.com/press/${n}`,
+      title: `Example Re appoints head of marine number ${n} & more`,
+      summary: "Example Re today announced the appointment of a new head of marine for its European business.",
+      published_at: `2026-12-0${day}`,
+    })),
+  );
+});
+
+test("a Read more link next to a linked headline adds nothing: the headline's link is the story", () => {
+  const html = `<html><body><main>${[1, 2, 3]
+    .map((n) => `<article><h2><a href="/press/${n}">Insurer press release number ${n} on results</a></h2><span class="date">${n} December 2026</span><a href="/press/${n}">Read more</a></article>`)
+    .join("")}</main></body></html>`;
+  assert.deepEqual(
+    readPage(html, PAGE_URL).map((story) => story.title),
+    [1, 2, 3].map((n) => `Insurer press release number ${n} on results`),
+  );
+});
+
+test("stray Contact us and Learn more links next to ordinary text are no stories", () => {
+  const html = `<html><body><main>
+    <div class="block"><div>Our press office answers questions from journalists every working day.</div><a href="/contact">Contact us</a></div>
+    <div class="block"><div>We insure ships, cargo and ports in more than 40 countries.</div><a href="/marine">Learn more</a></div>
+  </main></body></html>`;
+  assert.deepEqual(readPage(html, PAGE_URL), []);
+
+  // A row of undated product teasers, each with Learn more, isn't a list of news either.
+  const teasers = ["Marine insurance for fleets of every size", "Property cover for offices and factories", "Cyber cover for small and large businesses"];
+  const row = `<html><body><main>${teasers
+    .map((teaser, n) => `<div class="teaser"><div class="teaser-title">${teaser}</div><a href="/products/${n}">Learn more</a></div>`)
+    .join("")}</main></body></html>`;
+  assert.deepEqual(readPage(row, PAGE_URL), []);
+});

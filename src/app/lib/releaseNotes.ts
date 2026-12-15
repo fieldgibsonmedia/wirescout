@@ -6,6 +6,13 @@
 export const releaseNotes: { version: string; notes: string[] }[] = [
     {
         version: __APP_VERSION__,
+        notes: [
+            'Wirescout now reads news pages whose headlines aren\'t links, with only a "Read more" button under each story.',
+            'A source no longer shows stories from another part of its website, or stories with a placeholder headline such as "$name". If Wirescout can\'t find the source\'s own stories, it now shows "No stories found" for it instead.',
+        ],
+    },
+    {
+        version: '0.7.12',
         notes: ['Wirescout checks your sources every hour again, and your daily digest arrives on time.'],
     },
     {

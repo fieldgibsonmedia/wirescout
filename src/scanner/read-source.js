@@ -1,6 +1,6 @@
 import { readDocuments } from "./documents.js";
 import { findFeedLinks, readFeed } from "./feed.js";
-import { readPage } from "./page.js";
+import { pageLinks, readPage } from "./page.js";
 
 const TIMEOUT_MS = 20_000;
 
@@ -17,6 +17,7 @@ const BOT_CHECK =
 const GUESSED_FEEDS = ["feed", "rss", "/feed", "/rss"];
 
 // Reads a source's stories: from its feed when it has one that matches the page, else from the page itself.
+// A feed matches when the page shows its stories (feedMatchesPage): a guessed or linked feed can hold another part of the site.
 // Returns { stories, readFrom: "feed" | "page" | null, feedUrl, rendered }. Throws if the page can't be fetched.
 // signal (optional) stops every fetch at once, e.g. when a link check runs out of time.
 // renderPage (optional, the hourly scanner's hidden Chrome, browser.js) reads a page that's empty without a browser.
@@ -40,23 +41,19 @@ export async function readSource(source, signal, renderPage) {
   const ownFeed = readFeed(page.text, page.url);
   if (ownFeed?.length) return { stories: ownFeed, readFrom: "feed", feedUrl: source.url };
 
-  // A feed the page names can be the whole site's (blog posts next to press releases): checked every time.
-  const pageStories = readPage(page.text, page.url);
-  for (const feedUrl of findFeedLinks(page.text, page.url)) {
-    const stories = await tryFeed(feedUrl, signal);
-    if (stories && feedMatchesPage(stories, pageStories)) return { stories, readFrom: "feed", feedUrl };
-  }
-
-  if (pageStories.length) return { stories: pageStories, readFrom: "page", feedUrl: null };
-
-  // The page shows no stories (e.g. it's built with JavaScript): the feed found last time, then a guess.
+  // When the page shows no stories (e.g. it's built with JavaScript): the feed found last time, then a guess.
   // "feed" is next to the page (news/feed), "/feed" at the site's root. A trailing slash makes the first kind work.
   const base = page.url.endsWith("/") ? page.url : page.url + "/";
-  const guesses = GUESSED_FEEDS.map((guess) => new URL(guess, base).toString());
-  for (const feedUrl of [...new Set([source.feed_url, ...guesses].filter(Boolean))]) {
-    const stories = await tryFeed(feedUrl, signal);
-    if (stories) return { stories, readFrom: "feed", feedUrl };
-  }
+  const otherFeeds = [source.feed_url, ...GUESSED_FEEDS.map((guess) => new URL(guess, base).toString())];
+  // Each feed is fetched once, though it can be compared with the page and then with the page in the browser.
+  const feeds = new Map();
+  const feedStories = (feedUrl) => {
+    if (!feeds.has(feedUrl)) feeds.set(feedUrl, tryFeed(feedUrl, signal));
+    return feeds.get(feedUrl);
+  };
+
+  const read = await readFromPage(page, otherFeeds, feedStories);
+  if (read) return read;
 
   throwIfBotCheck(page);
 
@@ -64,11 +61,24 @@ export async function readSource(source, signal, renderPage) {
   // than links. Never for a bot check (above): a site that turns Wirescout away stays "blocked".
   if (renderPage) {
     const rendered = await renderPage(page.url).catch(() => null);
-    const stories = rendered ? readPage(rendered.text, rendered.url) : [];
-    if (stories.length) return { stories, readFrom: "page", feedUrl: null, rendered: true };
+    const readRendered = rendered && (await readFromPage(rendered, otherFeeds, feedStories));
+    if (readRendered) return { ...readRendered, rendered: true };
   }
 
   return { stories: [], readFrom: null, feedUrl: null };
+}
+
+// The page's stories, or a feed that matches the page, or null. A feed the page names can be the whole site's
+// (blog posts next to press releases): checked every time. otherFeeds are tried only when the page shows no stories.
+async function readFromPage(page, otherFeeds, feedStories) {
+  const pageStories = readPage(page.text, page.url);
+  const links = pageStories.length ? [] : pageLinks(page.text, page.url);
+  const feedUrls = [...findFeedLinks(page.text, page.url), ...(pageStories.length ? [] : otherFeeds)];
+  for (const feedUrl of new Set(feedUrls.filter(Boolean))) {
+    const stories = await feedStories(feedUrl);
+    if (stories && feedMatchesPage(stories, pageStories, links)) return { stories, readFrom: "feed", feedUrl };
+  }
+  return pageStories.length ? { stories: pageStories, readFrom: "page", feedUrl: null } : null;
 }
 
 // A page that's a bot check counts as the site turning Wirescout away (readProblem: "blocked"), not as a page without
@@ -79,15 +89,21 @@ function throwIfBotCheck(page) {
   }
 }
 
-// A feed matches the page when at least half of the page's top stories are in it.
-// A page with no stories of its own has nothing to compare: any feed it names will do.
+// A feed matches the page when at least half of the page's top stories are in it. A page that shows no stories
+// of its own must link to at least half of the feed's top stories (pageLinks): else the feed is another part
+// of the site, or junk.
 const STORIES_COMPARED = 10;
 
-export function feedMatchesPage(feedStories, pageStories) {
-  if (pageStories.length === 0) return true;
-  const inFeed = new Set(feedStories.map((story) => sameLink(story.url)));
-  const compared = pageStories.slice(0, STORIES_COMPARED);
-  return compared.filter((story) => inFeed.has(sameLink(story.url))).length * 2 >= compared.length;
+export function feedMatchesPage(feedStories, pageStories, pageLinks = []) {
+  if (pageStories.length === 0) return halfIn(feedStories, pageLinks);
+  return halfIn(pageStories, feedStories.map((story) => story.url));
+}
+
+// Whether at least half of the top stories' links are among the links.
+function halfIn(stories, links) {
+  const linked = new Set(links.map(sameLink));
+  const compared = stories.slice(0, STORIES_COMPARED);
+  return compared.filter((story) => linked.has(sameLink(story.url))).length * 2 >= compared.length;
 }
 
 // Feeds and pages often write the same link differently: http or https, www. or not, a trailing slash,

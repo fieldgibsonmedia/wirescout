@@ -64,17 +64,37 @@ export function parseDate(text, monthFirst = false) {
   return parsed && parsed <= Date.now() + ONE_DAY_MS ? parsed.toISOString() : null;
 }
 
+// Whether the text is only a date ("December 9, 2026", "Published 9 Dec 2026"), not a headline that names one.
+export function isDateOnly(text) {
+  const clean = cleanText(text);
+  const [found] = chrono.strict.parse(clean);
+  return Boolean(found) && clean.replace(found.text, "").split(" ").filter(Boolean).length <= 1;
+}
+
+// A title on this many different links is no headline ("$name", "Untitled", "Read more"): all of them are left out.
+const REPEATED_TITLE_LINKS = 3;
+
 // Keeps the first story for each link, up to MAX_STORIES.
 export function uniqueStories(stories) {
+  const repeated = repeatedTitles(stories);
   const seen = new Set();
   return stories
     .filter((story) => {
-      if (!story.url || !story.title || seen.has(story.url)) return false;
+      if (!story.url || !story.title || seen.has(story.url) || repeated.has(story.title)) return false;
       seen.add(story.url);
       return true;
     })
     .slice(0, MAX_STORIES)
     .map((story) => (repeatsTitle(story) ? { ...story, summary: null } : story));
+}
+
+function repeatedTitles(stories) {
+  const linksOf = new Map();
+  for (const { url, title } of stories) {
+    if (!linksOf.has(title)) linksOf.set(title, new Set());
+    linksOf.get(title).add(url);
+  }
+  return new Set([...linksOf].filter(([, links]) => links.size >= REPEATED_TITLE_LINKS).map(([title]) => title));
 }
 
 // Some sites use the headline (or its start, cut with "…") as the summary: that adds nothing.

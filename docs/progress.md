@@ -2,6 +2,34 @@
 
 Newest first. One entry per job: date, what was done, what's next.
 
+## 2026-12-15: Stories titled "$name" (v0.7.13, on `next-update`)
+
+- A journalist saw many "$name" stories from axaxl.com. Cause: the scanner couldn't read its press page, took a guessed feed unchecked, and that feed holds other articles, many titled `$name` (`docs/known-issues.md`).
+- Fixed for any site, in 3 parts: "Read more" cards are read (`page.js`); with no stories on the page, a feed counts only if the page, or the page in the hidden Chrome, links to its stories (`read-source.js`); a headline on 3 or more links is no headline (`story.js`).
+- Checked: all "Before a PR" commands pass (97 unit tests). Local scan: AXA reads its 10 English press releases from the page, Capgemini its 10 through Chrome (no longer the site-wide `/feed/`). 14 public news pages read with old and new code: only AXA and Capgemini changed.
+- Cost: live scanner runs take 3–4 minutes of the workflow's 30. A browser render takes up to 20 seconds, so the limit holds; the workflow is unchanged.
+- Open, Ken after the merge: redeploy `check-links` and `scan-new-sources`; count, then delete the saved "$name" stories (cloud SQL Editor, steps in the PR). Record both here with the date.
+
+## 2026-12-10: End of session (2), where things stand
+
+- v0.7.12 is live (PR #36): the database starts the scanner, digest and admin emails on time. GitHub's schedule is the backup. If a job looks late: `select * from net._http_response order by created desc limit 5;` (SQL Editor, 204 is good).
+- The GitHub token never expires (Ken's choice). It's `wirescout-scheduled-jobs` on `fieldgibsonmedia`; to replace it, `docs/mvp-plan.md`, "When the token expires".
+- Branch `next-update` is up to date with `main` and holds only progress notes. The next update's jobs go there. `digest-on-time` is deleted.
+- Nothing open from this job. Still open from before: the bond team's first documents list; the 3 Cloudflare sites showing "No stories found" (left out, 2026-12-08); PostHog's reverse proxy for ad blockers (`docs/mvp-plan.md`).
+- Local: the Supabase launcher is running; database reset today (only the seeded dev account).
+
+## 2026-12-10: Release of Scheduled jobs on time, v0.7.12 (PR #36)
+
+- Ken's production steps (`docs/mvp-plan.md`, "Scheduled jobs on time"):
+    1. Done 2026-12-10: fine-grained token `wirescout-scheduled-jobs` (account `fieldgibsonmedia`, only `wirescout`, Actions read and write, Metadata read-only, which GitHub adds to every token). Expiry: never (Ken's choice), so no calendar reminder.
+    2. Done 2026-12-10: the cloud project's exposed schemas are only `public` and `graphql_public`, so the API can't reach `net`.
+    3. Done 2026-12-10: the token saved in the cloud project's Vault as `github_actions_token` (SQL Editor, not saved as a snippet).
+    4. Done 2026-12-10: `npx supabase db push --linked` (repository root, `next-update`) applied only `20261208163444_scheduled_jobs_on_time.sql`.
+    5. Checked 2026-12-10 (GitHub → Actions): the Scanner started at 11:17:01 UTC and the Daily digest at 11:20:01, both with the event `workflow_dispatch`, both passed. Before: the last scheduled runs were at 09:35 (scanner) and 03:20 (digest).
+    6. Done 2026-12-10: PR #36 merged. The app's deploy failed once (GitHub didn't find the just-uploaded package, a glitch on its side); Ken re-ran the failed job and it passed at 11:28 UTC. wirescout.app serves v0.7.12.
+- Next: nothing urgent. Branch `digest-on-time` deleted, locally and on GitHub (Ken, 2026-12-10).
+- Also checked: v0.7.11's hidden Chrome works on live. The 11:17 scanner run: "Checked 158 sources: 143 working (1 read with a browser)", no "Chrome didn't start".
+
 ## 2026-12-10: Review of Scheduled jobs on time
 
 - Reviewed in a Fable session: no blocking problem.
