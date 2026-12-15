@@ -2,6 +2,12 @@
 
 Newest first. One entry per job: date, what was done, what's next.
 
+## 2026-12-15: End of session, where things stand
+
+- v0.7.13 is live. Its first scan: 206 → 194 working sources, no health email.
+- Next job, for Fable to plan: the feed rule is too strict (Sapiens and Macif lost their own feeds). Everything is in `docs/notes/2026-12-15-feed-rule-too-strict.md`.
+- Local: the Supabase launcher is running; database reset today (only the seeded dev account).
+
 ## 2026-12-15: Release of the "$name" fix, v0.7.13 (PR #37)
 
 - Ken's production steps, all done 2026-12-15:
@@ -10,7 +16,7 @@ Newest first. One entry per job: date, what was done, what's next.
     3. `npx supabase functions deploy scan-new-sources` (same place).
     4. Merged PR #37 at 11:29 UTC. The web app deploy passed.
     5. Cloud SQL Editor: 15 stories titled `$name` counted, deleted, and counted again: 0.
-- Open: compare the first live scan's "working" count with 143 of 158 (2026-12-10).
+- First live scan (12:17 UTC): 194 of 290 working, against 206 just before (the 143 of 158 was out of date). No health email. Two own feeds wrongly refused: `docs/notes/2026-12-15-feed-rule-too-strict.md`.
 
 ## 2026-12-15: Stories titled "$name" (v0.7.13)
 
