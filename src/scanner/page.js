@@ -111,6 +111,15 @@ function oneLinkPerCard($, links) {
   );
 }
 
+// Every link on the page, menus too: a feed whose stories the page links to belongs to it (read-source.js).
+export function pageLinks(html, pageUrl) {
+  const $ = cheerio.load(html);
+  return $("a[href]")
+    .map((_, anchor) => cleanLink($(anchor).attr("href"), pageUrl))
+    .get()
+    .filter(Boolean);
+}
+
 // Menus have short labels ("About us", "Media relations statements"): headlines are longer.
 function isStoryList(stories) {
   return stories.length >= MIN_STORIES && averageTitleLength(stories) >= MIN_AVERAGE_TITLE_LENGTH;
